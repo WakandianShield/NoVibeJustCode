@@ -83,6 +83,7 @@ export class LessonComponent extends Page implements OnInit {
       setTimeout(() => this.files.set({ ...e.plantilla }), 0);
     }
   }
+  // Distingue una ejecución de prueba de una evaluación que puede registrar avance.
   async run(id: number, evaluate: boolean) {
     this.result.set("Ejecutando…");
     const r = await this.task(() =>
@@ -100,6 +101,7 @@ export class LessonComponent extends Page implements OnInit {
       this.result.set(r.estado + "\n" + r.detalle);
     }
   }
+  // Marca la lección como completada y abre la siguiente sección si el servidor confirma que es accesible.
   async markRead() {
     if (this.busy()) return;
     const completion = await this.task(() =>

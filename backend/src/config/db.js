@@ -19,6 +19,7 @@ export async function one(sql, params = [], connection = pool) {
   return rows[0] || null;
 }
 
+// Ejecuta varias operaciones en una sola transacción; revierte todas si el callback falla.
 export async function tx(callback) {
   const connection = await pool.getConnection();
 

@@ -50,6 +50,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy, OnChanges {
       this.active = Object.keys(this.files)[0] || "";
     return Object.keys(this.files);
   }
+  // Inicializa Monaco después de que exista el contenedor del editor en la vista.
   async ngAfterViewInit() {
     this.active = this.names[0] || "";
     if (matchMedia("(pointer:coarse)").matches) return;
@@ -92,6 +93,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy, OnChanges {
   language(name: string) {
     return this.editorService.language(name);
   }
+  // Cambia el archivo activo y actualiza el modelo y el lenguaje que usa Monaco.
   select(name: string) {
     this.activePane = "code";
     setTimeout(() => this.editor?.layout(), 0);

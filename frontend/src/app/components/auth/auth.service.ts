@@ -14,6 +14,7 @@ export class AuthService {
     this.ready = this.refresh();
   }
 
+  // Consulta la sesión de la cookie en el servidor y actualiza el usuario que usa la interfaz.
   async refresh(): Promise<void> {
     try {
       this.user.set(await this.api.get("/mi/perfil"));

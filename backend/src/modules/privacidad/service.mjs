@@ -13,10 +13,12 @@ export const privacy = {
       "Confirma tu contraseña para continuar.",
     );
   },
+  // Confirma la contraseña antes de preparar la copia de los datos de la cuenta.
   async export(user, body) {
     await this.verify(user, body.contrasena);
     return repo.export(user.id_usuario);
   },
+  // Cancela la suscripción vigente antes de borrar la cuenta e intenta limpiar las imágenes asociadas.
   async erase(user, body) {
     await this.verify(user, body.contrasena);
     if (await subscriptionsRepo.active(user.id_usuario))

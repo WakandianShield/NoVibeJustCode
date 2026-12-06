@@ -9,6 +9,7 @@ export const subscriptions = {
     precio: 149,
     moneda: "MXN",
   }),
+  // Solo inicia el cobro recurrente tras aceptar el consentimiento y comprobar que no haya Pro vigente.
   async create(user, body) {
     assert(
       body.consentimiento === true,
@@ -39,6 +40,7 @@ export const subscriptions = {
     await repo.save(user.id_usuario, { ...s, inicio: null, fin: null });
     return { id: s.id };
   },
+  // Contrasta titular, plan, importe y moneda con PayPal antes de actualizar el acceso Pro y el historial.
   async sync(user, id) {
     const known = await repo.provider(id);
     assert(
@@ -105,6 +107,7 @@ export const subscriptions = {
     await repo.cancel(sub.id_suscripcion);
     return this.mine(user);
   },
+  // Verifica la firma del aviso y sincroniza únicamente suscripciones conocidas por la aplicación.
   async webhook(headers, event) {
     await verifyWebhook(headers, event);
     const id = event.resource?.billing_agreement_id || event.resource?.id;

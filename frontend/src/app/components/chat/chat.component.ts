@@ -37,6 +37,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
   @ViewChild("messageHistory") messageHistory?: ElementRef<HTMLDivElement>;
   private readonly injector = inject(Injector);
 
+  // Desplaza el historial al final solo cuando Angular termina de renderizar y la conversación sigue abierta.
   private scrollToLatest() {
     const conversation = this.current()?.id_amistad;
     afterNextRender(
@@ -98,6 +99,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
   storePending(items: any[]) {
     localStorage.setItem(this.draftKey, JSON.stringify(items));
   }
+  // Sustituye el mensaje pendiente por la confirmación del servidor utilizando el UUID del cliente.
   merge(m: any) {
     this.messages.update((ms) =>
       [
@@ -140,6 +142,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
       this.hasOlder.set(r.length === 50);
     }
   }
+  // Muestra y conserva el mensaje localmente mientras llega la confirmación, para permitir reintentos.
   async send() {
     if (!this.text.trim() || !this.current()) return;
     const m = {

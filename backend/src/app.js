@@ -55,6 +55,7 @@ app.get("/uploads/:name", wrap(async (request, response) => {
 }));
 app.use("/uploads", (_request, response) => response.status(404).json({ error: "Imagen no encontrada." }));
 
+// Monta los módulos de la API bajo el mismo prefijo y conserva sus rutas internas.
 app.use(
   "/api",
   accounts,
@@ -68,6 +69,7 @@ app.use(
 app.use("/api", (_request, response) =>
   response.status(404).json({ error: "Ruta no encontrada." }),
 );
+// En producción Express sirve la compilación de Angular junto a la API.
 const frontendDir = fileURLToPath(new URL("../../frontend/dist/web/browser/", import.meta.url));
 if (existsSync(join(frontendDir, "index.html"))) {
   app.use(express.static(frontendDir));

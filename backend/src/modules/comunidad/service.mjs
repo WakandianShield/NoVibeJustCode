@@ -30,6 +30,7 @@ export const community = {
       return { ...row, ...change };
     });
   },
+  // Protege las operaciones del chat: solo los miembros de una amistad aceptada pueden acceder a la conversación.
   async allowed(user, id, cx) {
     const row = await repo.byId(id, cx, Boolean(cx));
     assert(

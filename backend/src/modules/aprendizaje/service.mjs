@@ -5,6 +5,7 @@ import { assert, cleanFiles } from "../../domain.mjs";
 import { parseJson } from "../../config/db.js";
 import { evaluate } from "../../adapters/evaluation.mjs";
 export const learning = {
+  // Otorga la insignia gratuita al completar las primeras cinco secciones y la Pro al completar las diez.
   async refresh(user, course, cx) {
     const complete = (await repo.completedSections(user, course, cx)).map(
       (x) => x.numero,
@@ -37,6 +38,7 @@ export const learning = {
       total: complete.length,
     };
   },
+  // Autoriza solo secciones publicadas y exige Pro vigente y avance previo cuando corresponde.
   async access(user, id) {
     const s = await repo.section(id);
     assert(s && s.estado === "publicado", 404, "Sección no encontrada.");
@@ -59,6 +61,7 @@ export const learning = {
     const s = await this.access(user, id);
     return { ...s, lecciones: await repo.lessons(id) };
   },
+  // Entrega recursos y casos públicos; los casos privados permanecen en el servidor.
   async lesson(user, id) {
     const l = await repo.lesson(id);
     assert(l, 404, "Lección no encontrada.");
@@ -108,6 +111,7 @@ export const learning = {
       id_siguiente_seccion: nextIsAccessible ? next.id_seccion : null,
     };
   },
+  // La ejecución de prueba no guarda un intento. La evaluación registra el resultado y actualiza el progreso al aprobar.
   async evaluate(user, id, body, runOnly = false) {
     const e = await repo.exercise(id);
     assert(e, 404, "Práctica no encontrada.");

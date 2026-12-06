@@ -11,6 +11,7 @@ import {
   assert,
 } from "../../domain.mjs";
 import { config } from "../../config/index.js";
+// Limita el perfil público a los datos que se muestran a otros usuarios.
 export function publicAccount(u) {
   return {
     id_usuario: u.id_usuario,
@@ -33,6 +34,7 @@ export const accounts = {
     if (old) await imageStore.remove(old).catch(() => console.error("No se pudo limpiar una imagen reemplazada."));
     return this.me(updated);
   },
+  // Firma un JWT de 24 horas y guarda su identificador activo para poder invalidarlo desde el servidor.
   async session(user) {
     const jti = randomUUID(),
       expires = new Date(Date.now() + 24 * 3600000);
@@ -66,6 +68,7 @@ export const accounts = {
     );
     return this.session(user);
   },
+  // Comprueba firma, audiencia y emisor del JWT, y verifica que sea el token activo de la cuenta.
   async authenticate(token) {
     assert(token, 401, "Inicia sesión para continuar.");
     let data;

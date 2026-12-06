@@ -10,6 +10,7 @@ export function attachSockets(server) {
     allowRequest: (req, done) =>
       done(null, !req.headers.origin || req.headers.origin === config.origin),
   });
+  // Valida la cookie en la apertura del socket antes de unir al usuario a su sala.
   io.use(async (socket, next) => {
     try {
       const cookies = Object.fromEntries(
@@ -41,6 +42,7 @@ export function attachSockets(server) {
       socket.on(event, async (body, ack = () => {}) => {
         if (typeof ack !== "function") ack = () => {};
         try {
+          // Vuelve a validar la sesión por evento y aplica un límite por usuario antes de emitir a los participantes.
           const fresh = await accounts.authenticate(socket.data.token);
           const id = fresh.id_usuario,
             now = Date.now();

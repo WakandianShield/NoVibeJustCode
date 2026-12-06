@@ -51,6 +51,7 @@ export class PlansComponent extends Page implements OnInit, OnDestroy {
       if (r) this.mine.set(r);
     }
   }
+  // Monta los botones de suscripción de PayPal en la propia pantalla y sincroniza el acceso cuando se aprueba el flujo.
   async renderButtons() {
     this.buttons?.close();
     if (

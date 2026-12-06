@@ -47,6 +47,7 @@ export const projects = {
       cleanFiles(defaults),
     );
   },
+  // El guardado compara la versión recibida para impedir que una pestaña antigua sobrescriba cambios recientes.
   async save(user, id, body) {
     const p = await this.owned(user, id);
     await learning.access(user, p.id_seccion);
@@ -71,6 +72,7 @@ export const projects = {
     );
     return this.get(user, id);
   },
+  // Congela el borrador, lo compila y conserva la última entrega válida si una validación posterior falla.
   async finalize(user, id) {
     let p;
     await tx(async (cx) => {

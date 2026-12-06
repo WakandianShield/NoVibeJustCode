@@ -4,6 +4,7 @@ import { config } from "../config/index.js";
 import { assert } from "../domain.mjs";
 export const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
+// Recupera al usuario autenticado desde la cookie de sesión antes de entrar a la ruta.
 export const auth = wrap(async (req, res, next) => {
   req.user = await accounts.authenticate(req.cookies.nvjc);
   next();
@@ -15,6 +16,7 @@ export const optionalAuth = wrap(async (req, res, next) => {
     } catch {}
   next();
 });
+// Las operaciones que cambian datos requieren cabecera y origen válidos; el webhook de PayPal verifica su propia firma.
 export function csrf(req, res, next) {
   if (
     ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
@@ -52,6 +54,7 @@ export const messageLimit = rateLimit({
   legacyHeaders: false,
   message: { error: "Límite de 60 mensajes por minuto." },
 });
+// Traduce errores de validación, duplicados y cargas de imágenes a respuestas que entiende el cliente.
 export function errors(err, req, res, next) {
   if (res.headersSent) return next(err);
   if (err.name === "ZodError")

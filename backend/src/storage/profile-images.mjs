@@ -11,6 +11,7 @@ export const MAX_IMAGE_PIXELS = 100000000;
 const IMAGE_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
 const missing = (error) => error.code === "ENOENT" || error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404;
 
+// Normaliza la foto o el banner para que el almacenamiento reciba una imagen WebP validada.
 export async function normalizeProfileImage(type, file) {
   assert(["foto", "banner"].includes(type), 422, "Tipo de imagen inválido.");
   assert(file && Buffer.isBuffer(file.buffer) && ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype), 422, "Selecciona una imagen JPEG, PNG o WebP.");
@@ -32,6 +33,7 @@ export async function normalizeProfileImage(type, file) {
 }
 
 // Las referencias públicas permanecen estables; las credenciales nunca salen del backend.
+// Usa el bucket configurado cuando está disponible y el directorio local como alternativa.
 export function createImageStore({ directory = config.uploadDir, bucket = config.s3.bucket, client } = {}) {
   const s3 = client || (bucket ? new S3Client({
     endpoint: config.s3.endpoint,

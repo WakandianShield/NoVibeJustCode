@@ -4,11 +4,12 @@ import { config } from "../config/index.js";
 import { assert } from "../domain.mjs";
 export const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
-// Recupera al usuario autenticado desde la cookie de sesión antes de entrar a la ruta.
+// Lee la cookie nvjc y coloca la cuenta autenticada en req.user; si no hay sesión válida, no llega al controlador.
 export const auth = wrap(async (req, res, next) => {
   req.user = await accounts.authenticate(req.cookies.nvjc);
   next();
 });
+// En rutas públicas, una cookie ausente o vencida no bloquea la visita: la petición continúa sin req.user.
 export const optionalAuth = wrap(async (req, res, next) => {
   if (req.cookies.nvjc)
     try {
@@ -16,7 +17,7 @@ export const optionalAuth = wrap(async (req, res, next) => {
     } catch {}
   next();
 });
-// Las operaciones que cambian datos requieren cabecera y origen válidos; el webhook de PayPal verifica su propia firma.
+// POST, PATCH y DELETE requieren X-Requested-With: NoVibeJustCode y, si se envió Origin, debe coincidir con el sitio. El webhook comprueba su firma aparte.
 export function csrf(req, res, next) {
   if (
     ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
@@ -54,7 +55,7 @@ export const messageLimit = rateLimit({
   legacyHeaders: false,
   message: { error: "Límite de 60 mensajes por minuto." },
 });
-// Traduce errores de validación, duplicados y cargas de imágenes a respuestas que entiende el cliente.
+// Responde 422 con el detalle de campos para errores de Zod, 409 para datos duplicados y un mensaje genérico para fallos internos.
 export function errors(err, req, res, next) {
   if (res.headersSent) return next(err);
   if (err.name === "ZodError")

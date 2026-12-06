@@ -9,6 +9,7 @@ export const pool = mysql.createPool({
   dateStrings: true,
 });
 
+// Envía el SQL y sus valores por separado; acepta la conexión de una transacción para mantener juntas sus consultas.
 export async function q(sql, params = [], connection = pool) {
   const [rows] = await connection.execute(sql, params);
   return rows;
@@ -19,7 +20,7 @@ export async function one(sql, params = [], connection = pool) {
   return rows[0] || null;
 }
 
-// Ejecuta varias operaciones en una sola transacción; revierte todas si el callback falla.
+// Presta una conexión a la operación. Confirma los cambios si termina, los revierte si falla y devuelve la conexión al grupo en ambos casos.
 export async function tx(callback) {
   const connection = await pool.getConnection();
 

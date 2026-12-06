@@ -10,7 +10,7 @@ export function attachSockets(server) {
     allowRequest: (req, done) =>
       done(null, !req.headers.origin || req.headers.origin === config.origin),
   });
-  // Valida la cookie en la apertura del socket antes de unir al usuario a su sala.
+  // Lee nvjc del encabezado Cookie durante la conexión. Una sesión inválida se rechaza antes de abrir la sala del usuario.
   io.use(async (socket, next) => {
     try {
       const cookies = Object.fromEntries(
@@ -42,7 +42,7 @@ export function attachSockets(server) {
       socket.on(event, async (body, ack = () => {}) => {
         if (typeof ack !== "function") ack = () => {};
         try {
-          // Vuelve a validar la sesión por evento y aplica un límite por usuario antes de emitir a los participantes.
+          // La conexión abierta no basta: comprueba que el token siga activo cada vez que se envía o se marca como leído un mensaje.
           const fresh = await accounts.authenticate(socket.data.token);
           const id = fresh.id_usuario,
             now = Date.now();
@@ -54,6 +54,7 @@ export function attachSockets(server) {
           if (++bucket.count > 60)
             throw Error("Límite de 60 mensajes por minuto.");
           const result = await fn(fresh, body);
+          // Emite la confirmación o la lectura solo a las salas de ambos participantes y responde a quien solicitó la operación.
           for (const uid of result.participantes)
             io.to("usuario:" + uid).emit(
               event === "mensaje:enviar"

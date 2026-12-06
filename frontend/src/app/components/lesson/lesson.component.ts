@@ -46,6 +46,7 @@ export class LessonComponent extends Page implements OnInit {
       if (s.lecciones.length) await this.open(s.lecciones[0].id_leccion);
     }
   }
+  // Carga la lección y recupera el borrador usando el usuario y el ID de la práctica. Si no hay borrador, abre los archivos de la plantilla.
   async open(id: number) {
     const l = await this.task(() => this.service.getLesson(id));
     if (l) {
@@ -83,7 +84,7 @@ export class LessonComponent extends Page implements OnInit {
       setTimeout(() => this.files.set({ ...e.plantilla }), 0);
     }
   }
-  // Distingue una ejecución de prueba de una evaluación que puede registrar avance.
+  // Ejecutar usa los archivos y la entrada de consola sin registrar avance. Evaluar envía los archivos y, al aprobar, intenta marcar la lección como leída.
   async run(id: number, evaluate: boolean) {
     this.result.set("Ejecutando…");
     const r = await this.task(() =>
@@ -101,7 +102,7 @@ export class LessonComponent extends Page implements OnInit {
       this.result.set(r.estado + "\n" + r.detalle);
     }
   }
-  // Marca la lección como completada y abre la siguiente sección si el servidor confirma que es accesible.
+  // Si el servidor devuelve el ID de otra sección accesible, abre esa sección; de lo contrario vuelve a la ficha del curso.
   async markRead() {
     if (this.busy()) return;
     const completion = await this.task(() =>

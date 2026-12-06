@@ -39,6 +39,7 @@ app.use(cookieParser());
 app.use(express.json({ limit: "12mb" }));
 app.use(csrf);
 
+// La ruta de salud solo responde ok después de consultar MySQL y comprobar el almacenamiento de imágenes.
 app.get(
   "/api/salud",
   wrap(async (_request, response) => {
@@ -55,7 +56,7 @@ app.get("/uploads/:name", wrap(async (request, response) => {
 }));
 app.use("/uploads", (_request, response) => response.status(404).json({ error: "Imagen no encontrada." }));
 
-// Monta los módulos de la API bajo el mismo prefijo y conserva sus rutas internas.
+// Con /api como prefijo, la ruta /acceso del módulo de cuentas queda disponible como /api/acceso. Las rutas API desconocidas devuelven JSON, no la página de Angular.
 app.use(
   "/api",
   accounts,
@@ -69,7 +70,7 @@ app.use(
 app.use("/api", (_request, response) =>
   response.status(404).json({ error: "Ruta no encontrada." }),
 );
-// En producción Express sirve la compilación de Angular junto a la API.
+// Si existe el index.html compilado, Express sirve los archivos de Angular y entrega ese HTML al recargar una ruta del sitio.
 const frontendDir = fileURLToPath(new URL("../../frontend/dist/web/browser/", import.meta.url));
 if (existsSync(join(frontendDir, "index.html"))) {
   app.use(express.static(frontendDir));

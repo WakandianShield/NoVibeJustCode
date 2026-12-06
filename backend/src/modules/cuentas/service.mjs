@@ -11,7 +11,7 @@ import {
   assert,
 } from "../../domain.mjs";
 import { config } from "../../config/index.js";
-// Limita el perfil público a los datos que se muestran a otros usuarios.
+// Arma el perfil con nombre, usuario, descripción e imágenes; no incluye correo, contraseña ni token.
 export function publicAccount(u) {
   return {
     id_usuario: u.id_usuario,
@@ -23,6 +23,7 @@ export function publicAccount(u) {
   };
 }
 export const accounts = {
+  // Sube primero la imagen nueva. Si falla el guardado del perfil, intenta retirarla; si el perfil se actualiza, intenta quitar el archivo anterior.
   async image(user, type, file) {
     const bytes = await normalizeProfileImage(type, file);
     const banner = type === "banner";
@@ -34,7 +35,7 @@ export const accounts = {
     if (old) await imageStore.remove(old).catch(() => console.error("No se pudo limpiar una imagen reemplazada."));
     return this.me(updated);
   },
-  // Firma un JWT de 24 horas y guarda su identificador activo para poder invalidarlo desde el servidor.
+  // Genera el identificador de una sesión de 24 horas, lo guarda en la cuenta y lo incluye en el JWT. La respuesta privada también indica correo y acceso Pro.
   async session(user) {
     const jti = randomUUID(),
       expires = new Date(Date.now() + 24 * 3600000);
@@ -58,6 +59,7 @@ export const accounts = {
     const hash = await bcrypt.hash(b.contrasena, 12);
     return this.session(await repo.create({ ...b, hash }));
   },
+  // Busca la cuenta por correo y compara la contraseña con bcrypt. Solo crea la sesión si coinciden las credenciales.
   async login(body) {
     const b = credentials.parse(body),
       user = await repo.byEmail(b.correo);
@@ -68,7 +70,7 @@ export const accounts = {
     );
     return this.session(user);
   },
-  // Comprueba firma, audiencia y emisor del JWT, y verifica que sea el token activo de la cuenta.
+  // Después de comprobar el JWT, compara su identificador y fecha con la sesión guardada. Un token firmado pero reemplazado o vencido no da acceso.
   async authenticate(token) {
     assert(token, 401, "Inicia sesión para continuar.");
     let data;

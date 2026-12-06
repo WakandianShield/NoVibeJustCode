@@ -19,6 +19,7 @@ export class AuthComponent extends Page {
   register = this.route.snapshot.data["register"] === true;
   visible = false;
   form = { nombre: "", nombre_usuario: "", correo: "", contrasena: "" };
+  // Después de entrar, retoma la ruta interna guardada por el guard. Si no hay ruta válida, abre Cursos.
   async submit() {
     await this.task(async () => {
       await this.auth.login(this.form, this.register);

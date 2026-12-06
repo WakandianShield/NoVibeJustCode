@@ -13,12 +13,12 @@ export const privacy = {
       "Confirma tu contraseña para continuar.",
     );
   },
-  // Confirma la contraseña antes de preparar la copia de los datos de la cuenta.
+  // Comprueba la contraseña actual con bcrypt antes de pedir al repositorio los datos del usuario autenticado.
   async export(user, body) {
     await this.verify(user, body.contrasena);
     return repo.export(user.id_usuario);
   },
-  // Cancela la suscripción vigente antes de borrar la cuenta e intenta limpiar las imágenes asociadas.
+  // Tras confirmar la contraseña, cancela Pro si sigue vigente y borra la cuenta. La limpieza de foto y banner se intenta después.
   async erase(user, body) {
     await this.verify(user, body.contrasena);
     if (await subscriptionsRepo.active(user.id_usuario))

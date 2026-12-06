@@ -37,7 +37,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
   @ViewChild("messageHistory") messageHistory?: ElementRef<HTMLDivElement>;
   private readonly injector = inject(Injector);
 
-  // Desplaza el historial al final solo cuando Angular termina de renderizar y la conversación sigue abierta.
+  // Ajusta el scroll cuando ya se pintaron los mensajes. Si cambió la conversación entre la solicitud y el render, no toca el historial nuevo.
   private scrollToLatest() {
     const conversation = this.current()?.id_amistad;
     afterNextRender(
@@ -99,7 +99,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
   storePending(items: any[]) {
     localStorage.setItem(this.draftKey, JSON.stringify(items));
   }
-  // Sustituye el mensaje pendiente por la confirmación del servidor utilizando el UUID del cliente.
+  // Busca por id_cliente, quita la versión pendiente y la sustituye por la confirmada. También elimina el borrador local correspondiente.
   merge(m: any) {
     this.messages.update((ms) =>
       [
@@ -116,6 +116,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
     );
     if (m.id_amistad === this.current()?.id_amistad) this.scrollToLatest();
   }
+  // Combina el historial del servidor con los borradores que todavía no aparecen allí; después envía la confirmación de lectura.
   async open(f: any) {
     this.current.set(f);
     this.error.set("");
@@ -131,6 +132,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
       this.chat.markRead(f.id_amistad);
     }
   }
+  // Usa como cursor el primer mensaje que ya tiene ID de servidor; añade los resultados al principio en vez de reemplazar el historial.
   async older() {
     const first = this.messages().find((m) => m.id_mensaje);
     if (!first) return;
@@ -142,7 +144,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
       this.hasOlder.set(r.length === 50);
     }
   }
-  // Muestra y conserva el mensaje localmente mientras llega la confirmación, para permitir reintentos.
+  // Genera el id_cliente, muestra el texto como pendiente y lo guarda localmente antes de enviar. Si falla, se puede reintentar con ese mismo ID.
   async send() {
     if (!this.text.trim() || !this.current()) return;
     const m = {

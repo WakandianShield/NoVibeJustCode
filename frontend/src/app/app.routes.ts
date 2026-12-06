@@ -22,6 +22,7 @@ export const appRoutes: Routes = [
   { path: "cursos", component: CoursesComponent },
   { path: "curso/:id", component: CourseComponent },
   {
+    // /seccion/:id usa una comprobación adicional de progreso y plan, no solo de sesión.
     path: "seccion/:id",
     component: LessonComponent,
     canActivate: [sectionGuard],

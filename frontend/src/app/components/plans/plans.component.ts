@@ -51,7 +51,7 @@ export class PlansComponent extends Page implements OnInit, OnDestroy {
       if (r) this.mine.set(r);
     }
   }
-  // Monta los botones de suscripción de PayPal en la propia pantalla y sincroniza el acceso cuando se aprueba el flujo.
+  // Muestra el botón de PayPal solo si hay consentimiento, está cargado el SDK y la cuenta no tiene Pro vigente.
   async renderButtons() {
     this.buttons?.close();
     if (
@@ -77,6 +77,7 @@ export class PlansComponent extends Page implements OnInit, OnDestroy {
     });
     await this.buttons.render("#paypal-buttons");
   }
+  // Envía al servidor el ID aprobado por PayPal y vuelve a consultar el perfil y el historial; no da acceso Pro solo por recibir onApprove.
   async sync(id: string) {
     await this.task(async () => {
       await this.service.confirmSubscription(id);

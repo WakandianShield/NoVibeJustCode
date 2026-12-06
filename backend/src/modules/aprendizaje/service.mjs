@@ -5,7 +5,7 @@ import { assert, cleanFiles } from "../../domain.mjs";
 import { parseJson } from "../../config/db.js";
 import { evaluate } from "../../adapters/evaluation.mjs";
 export const learning = {
-  // Otorga la insignia gratuita al completar las primeras cinco secciones y la Pro al completar las diez.
+  // Consulta los números de sección completados. La insignia de fundamentos requiere las secciones 1 a 5; la completa requiere las diez.
   async refresh(user, course, cx) {
     const complete = (await repo.completedSections(user, course, cx)).map(
       (x) => x.numero,
@@ -15,6 +15,7 @@ export const learning = {
     if (complete.length === 10) await repo.award(user, course, 10, cx);
     return complete;
   },
+  // Devuelve el temario con marcas de avance y acceso. Los visitantes pueden ver el temario, pero no tienen secciones marcadas como accesibles.
   async route(course, user) {
     const c = await repo.course(course);
     assert(c, 404, "Curso no encontrado.");
@@ -38,7 +39,7 @@ export const learning = {
       total: complete.length,
     };
   },
-  // Autoriza solo secciones publicadas y exige Pro vigente y avance previo cuando corresponde.
+  // Devuelve 404 para una sección ausente o no publicada; devuelve 403 si falta completar la sección previa o, desde la sexta, tener Pro vigente.
   async access(user, id) {
     const s = await repo.section(id);
     assert(s && s.estado === "publicado", 404, "Sección no encontrada.");
@@ -61,7 +62,7 @@ export const learning = {
     const s = await this.access(user, id);
     return { ...s, lecciones: await repo.lessons(id) };
   },
-  // Entrega recursos y casos públicos; los casos privados permanecen en el servidor.
+  // Comprueba el acceso antes de enviar lecturas, archivos base y ejemplos. Para cada práctica devuelve solo entrada y salida de los casos públicos, además del tipo de criterio.
   async lesson(user, id) {
     const l = await repo.lesson(id);
     assert(l, 404, "Lección no encontrada.");
@@ -85,6 +86,7 @@ export const learning = {
       ),
     };
   },
+  // No completa la lección si aún hay prácticas obligatorias sin aprobar. Solo devuelve una sección siguiente cuando la actual terminó y el plan permite el acceso.
   async read(user, id) {
     const l = await repo.lesson(id);
     assert(l, 404, "Lección no encontrada.");
@@ -111,7 +113,7 @@ export const learning = {
       id_siguiente_seccion: nextIsAccessible ? next.id_seccion : null,
     };
   },
-  // La ejecución de prueba no guarda un intento. La evaluación registra el resultado y actualiza el progreso al aprobar.
+  // Probar usa hasta un caso público y no guarda un intento; evaluar registra archivos y resultado, usa todos los casos y completa la lección si se aprueba.
   async evaluate(user, id, body, runOnly = false) {
     const e = await repo.exercise(id);
     assert(e, 404, "Práctica no encontrada.");

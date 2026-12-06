@@ -9,12 +9,12 @@ const bodySchema = z.object({
   texto: z.string().trim().min(1).max(4000),
 });
 export const messages = {
-  // Comprueba la amistad y devuelve en orden cronológico la página de mensajes consultada.
+  // Tras comprobar la amistad, invierte el orden que devuelve SQL para presentar primero el mensaje más antiguo de la página.
   async history(user, friend, before) {
     await community.allowed(user.id_usuario, friend);
     return (await repo.history(friend, before)).reverse();
   },
-  // Usa el UUID del cliente para que un reintento idéntico no inserte un mensaje duplicado.
+  // Si se repite el ID del cliente con el mismo autor, conversación y texto, devuelve el mensaje anterior; si cambia algún dato, devuelve 409.
   async send(user, body) {
     const b = bodySchema.parse(body);
     return tx(async (cx) => {
@@ -42,6 +42,7 @@ export const messages = {
       };
     });
   },
+  // Marca como leídos los mensajes de la otra persona y devuelve a quién hay que avisar por el chat.
   async read(user, id) {
     const row = await community.allowed(user.id_usuario, id);
     await repo.read(id, user.id_usuario);

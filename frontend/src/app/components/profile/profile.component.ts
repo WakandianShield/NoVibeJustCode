@@ -37,7 +37,7 @@ export class ProfileComponent extends Page implements OnInit {
   earned(id: number) {
     return this.profile()?.insignias.find((x: any) => x.id_logro === id);
   }
-  // Elige el recurso visual de la insignia según la tecnología y el nivel.
+  // Busca el PNG de la tecnología y elige la variante fundamentos o experto según el nivel. Las tecnologías sin imagen usan el avatar.
   badgeImage(badge: any): string {
     const technologyImages: Record<string, string> = {
       python: "python",

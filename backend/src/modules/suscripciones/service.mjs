@@ -9,7 +9,7 @@ export const subscriptions = {
     precio: 149,
     moneda: "MXN",
   }),
-  // Solo inicia el cobro recurrente tras aceptar el consentimiento y comprobar que no haya Pro vigente.
+  // Exige consentimiento y que no haya Pro vigente. Crea la suscripción con el plan configurado y anota el ID de la cuenta en PayPal.
   async create(user, body) {
     assert(
       body.consentimiento === true,
@@ -40,7 +40,7 @@ export const subscriptions = {
     await repo.save(user.id_usuario, { ...s, inicio: null, fin: null });
     return { id: s.id };
   },
-  // Contrasta titular, plan, importe y moneda con PayPal antes de actualizar el acceso Pro y el historial.
+  // Confirma que el ID pertenece al usuario y que PayPal devuelve la cuenta y el plan esperados. Un estado ACTIVE sin un pago de 149 MXN queda pendiente.
   async sync(user, id) {
     const known = await repo.provider(id);
     assert(
@@ -69,6 +69,7 @@ export const subscriptions = {
       inicio: sqlDate(payment?.time),
       fin: sqlDate(fin),
     });
+    // Consulta hasta 180 días de transacciones de esa suscripción y registra los importes, monedas, estados y fechas devueltos por PayPal.
     const end = new Date().toISOString(),
       start = new Date(Date.now() - 180 * 86400000).toISOString();
     const txs = await paypal(
@@ -91,6 +92,7 @@ export const subscriptions = {
       pagos: await repo.payments(user.id_usuario),
     };
   },
+  // Pide detener la renovación si la suscripción aún no está cancelada y guarda el estado local para mostrarlo en Planes.
   async cancel(user) {
     const sub = await repo.active(user.id_usuario);
     assert(sub, 404, "No existe Pro vigente.");
@@ -107,7 +109,7 @@ export const subscriptions = {
     await repo.cancel(sub.id_suscripcion);
     return this.mine(user);
   },
-  // Verifica la firma del aviso y sincroniza únicamente suscripciones conocidas por la aplicación.
+  // Verifica la firma antes de leer el ID del evento. Si el ID no está registrado localmente, no sincroniza ningún cobro o acceso.
   async webhook(headers, event) {
     await verifyWebhook(headers, event);
     const id = event.resource?.billing_agreement_id || event.resource?.id;

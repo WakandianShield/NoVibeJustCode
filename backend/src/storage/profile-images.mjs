@@ -11,7 +11,7 @@ export const MAX_IMAGE_PIXELS = 100000000;
 const IMAGE_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
 const missing = (error) => error.code === "ENOENT" || error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404;
 
-// Normaliza la foto o el banner para que el almacenamiento reciba una imagen WebP validada.
+// Comprueba formato y límites (10 MB y 100 megapíxeles); recorta a 400 × 400 para foto o 1600 × 500 para banner y convierte a WebP.
 export async function normalizeProfileImage(type, file) {
   assert(["foto", "banner"].includes(type), 422, "Tipo de imagen inválido.");
   assert(file && Buffer.isBuffer(file.buffer) && ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype), 422, "Selecciona una imagen JPEG, PNG o WebP.");
@@ -33,7 +33,7 @@ export async function normalizeProfileImage(type, file) {
 }
 
 // Las referencias públicas permanecen estables; las credenciales nunca salen del backend.
-// Usa el bucket configurado cuando está disponible y el directorio local como alternativa.
+// Guarda en S3 cuando está configurado; sin S3 escribe en disco. En ambos casos el perfil recibe una ruta /uploads/ con nombre nuevo.
 export function createImageStore({ directory = config.uploadDir, bucket = config.s3.bucket, client } = {}) {
   const s3 = client || (bucket ? new S3Client({
     endpoint: config.s3.endpoint,
@@ -70,7 +70,7 @@ export function createImageStore({ directory = config.uploadDir, bucket = config
           return Buffer.from(await result.Body.transformToByteArray());
         } catch (error) { if (!missing(error)) throw error; }
       }
-      // Migra imágenes que todavía existen en el volumen sin cambiar su URL.
+      // Si la imagen antigua no está en el bucket, la lee del volumen y la copia al bucket sin cambiar el enlace que ya aparece en el perfil.
       let bytes;
       try { bytes = await readFile(join(directory, name)); }
       catch (error) { if (missing(error)) assert(false, 404, "Imagen no encontrada."); throw error; }

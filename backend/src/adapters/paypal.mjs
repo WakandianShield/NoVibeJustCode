@@ -2,7 +2,7 @@ import { config } from "../config/index.js";
 import { assert, AppError } from "../domain.mjs";
 let token,
   until = 0;
-// Reutiliza el token de PayPal hasta poco antes de que venza; las peticiones tienen un tiempo límite.
+// Pide un token con las credenciales del servidor y lo renueva un minuto antes de vencer. Cada solicitud a PayPal tiene un límite de 15 segundos.
 export async function paypal(path, options = {}) {
   assert(
     config.paypalId && config.paypalSecret && config.paypalPlan,
@@ -44,7 +44,7 @@ export async function paypal(path, options = {}) {
     );
   return r.status === 204 ? null : r.json();
 }
-// Pide a PayPal validar la firma del aviso antes de aceptar el evento.
+// Envía a PayPal el evento, su firma y el identificador del webhook; solo acepta una respuesta SUCCESS.
 export async function verifyWebhook(headers, event) {
   assert(
     config.paypalWebhook,

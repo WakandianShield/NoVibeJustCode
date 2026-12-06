@@ -53,6 +53,7 @@ export class SettingsComponent extends Page implements OnInit, OnDestroy {
   ngOnInit() {
     this.form = { ...this.session.user() };
   }
+  // Guarda primero los datos del perfil, luego sube las imágenes pendientes y refresca la sesión para mostrar los valores devueltos.
   async save() {
     if (this.busy()) return;
     await this.task(async () => {
@@ -66,6 +67,7 @@ export class SettingsComponent extends Page implements OnInit, OnDestroy {
       this.showNotice("Perfil actualizado.");
     });
   }
+  // Al elegir una imagen solo comprueba tamaño y tipo y crea una vista previa local. La subida espera a que se pulse Guardar cambios.
   image(event: Event, type: "foto" | "banner") {
     const input = event.target as HTMLInputElement;
     const f = input.files?.[0];

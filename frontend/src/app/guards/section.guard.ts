@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from "@angular/router";
 import { AuthService } from "../components/auth/auth.service";
 import { LessonService } from "../components/lesson/lesson.service";
 
-// Consulta al servidor si la sección está disponible para la cuenta antes de abrirla; muestra el motivo si rechaza el acceso.
+// Pide al backend la sección del ID de la ruta. Si no hay sesión va a Acceso; si el servidor niega la sección, vuelve al catálogo con un aviso.
 export const sectionGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthService);
   const lesson = inject(LessonService);

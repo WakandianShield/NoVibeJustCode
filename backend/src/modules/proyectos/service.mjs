@@ -12,6 +12,7 @@ const edit = z.object({
 });
 export const projects = {
   list: (user) => repo.list(user.id_usuario),
+  // Busca por ID y comprueba el dueño; devuelve el mismo 404 si el proyecto no existe o pertenece a otra cuenta.
   async owned(user, id, cx, lock = false) {
     const p = await repo.byId(id, cx, lock);
     assert(
@@ -29,6 +30,7 @@ export const projects = {
       archivos_entregados: parseJson(p.archivos_entregados, null),
     };
   },
+  // Solo crea proyectos en la sección 10. Si el usuario ya tiene uno para esa sección, devuelve el existente en lugar de duplicarlo.
   async create(user, body) {
     const section = Number(body.id_seccion),
       s = await learning.access(user, section);
@@ -47,7 +49,7 @@ export const projects = {
       cleanFiles(defaults),
     );
   },
-  // El guardado compara la versión recibida para impedir que una pestaña antigua sobrescriba cambios recientes.
+  // Al guardar envía la versión del borrador a SQL. Si esa versión ya no coincide y no se actualiza ninguna fila, devuelve 409 y pide recargar.
   async save(user, id, body) {
     const p = await this.owned(user, id);
     await learning.access(user, p.id_seccion);
@@ -72,7 +74,7 @@ export const projects = {
     );
     return this.get(user, id);
   },
-  // Congela el borrador, lo compila y conserva la última entrega válida si una validación posterior falla.
+  // Guarda una copia del borrador como entrega antes de compilar. Si una validación nueva falla y ya había una entrega válida, restaura la anterior.
   async finalize(user, id) {
     let p;
     await tx(async (cx) => {

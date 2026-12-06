@@ -1,6 +1,7 @@
 import { HttpInterceptorFn } from "@angular/common/http";
 
-// Incluye las cookies en las peticiones y añade la cabecera que comprueba el backend para las operaciones que cambian datos.
+// Manda el comprobante de que iniciaste sesión y agrega la marca que el servidor espera cuando quieres
+// cambiar datos.
 export const apiInterceptor: HttpInterceptorFn = (request, next) =>
   next(
     request.clone({

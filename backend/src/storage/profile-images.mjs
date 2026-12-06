@@ -11,7 +11,8 @@ export const MAX_IMAGE_PIXELS = 100000000;
 const IMAGE_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
 const missing = (error) => error.code === "ENOENT" || error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404;
 
-// Comprueba formato y límites (10 MB y 100 megapíxeles); recorta a 400 × 400 para foto o 1600 × 500 para banner y convierte a WebP.
+// Revisa que la imagen sea de un tipo permitido y no supere los límites. Después la ajusta al tamaño del
+// perfil o la portada.
 export async function normalizeProfileImage(type, file) {
   assert(["foto", "banner"].includes(type), 422, "Tipo de imagen inválido.");
   assert(file && Buffer.isBuffer(file.buffer) && ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype), 422, "Selecciona una imagen JPEG, PNG o WebP.");
@@ -33,7 +34,8 @@ export async function normalizeProfileImage(type, file) {
 }
 
 // Las referencias públicas permanecen estables; las credenciales nunca salen del backend.
-// Guarda en S3 cuando está configurado; sin S3 escribe en disco. En ambos casos el perfil recibe una ruta /uploads/ con nombre nuevo.
+// Guarda la imagen en la nube si está configurada, o en la propia computadora del servidor si no. Devuelve
+// un enlace para mostrarla en el perfil.
 export function createImageStore({ directory = config.uploadDir, bucket = config.s3.bucket, client } = {}) {
   const s3 = client || (bucket ? new S3Client({
     endpoint: config.s3.endpoint,
@@ -70,7 +72,8 @@ export function createImageStore({ directory = config.uploadDir, bucket = config
           return Buffer.from(await result.Body.transformToByteArray());
         } catch (error) { if (!missing(error)) throw error; }
       }
-      // Si la imagen antigua no está en el bucket, la lee del volumen y la copia al bucket sin cambiar el enlace que ya aparece en el perfil.
+      // Si una imagen vieja todavía está guardada en el servidor, la copia a la nube sin cambiar el enlace
+      // del perfil.
       let bytes;
       try { bytes = await readFile(join(directory, name)); }
       catch (error) { if (missing(error)) assert(false, 404, "Imagen no encontrada."); throw error; }

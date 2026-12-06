@@ -14,7 +14,8 @@ export class AuthService {
     this.ready = this.refresh();
   }
 
-  // Pide /mi/perfil con la cookie del navegador. Guarda el usuario devuelto; una petición fallida deja la sesión visible como cerrada.
+  // Le pregunta al servidor quién tiene la sesión abierta. Si la consulta falla, la pantalla se comporta
+  // como si no hubieras entrado.
   async refresh(): Promise<void> {
     try {
       this.user.set(await this.api.get("/mi/perfil"));
@@ -23,14 +24,16 @@ export class AuthService {
     }
   }
 
-  // Envía el formulario a /cuentas para registrarse o a /acceso para entrar; la respuesta actualiza el usuario en la interfaz.
+  // Manda los datos al lugar indicado según elegiste registrarte o entrar. Si funciona, la pantalla muestra
+  // tu cuenta.
   async login(body: any, register = false) {
     const user = await this.api.post(register ? "/cuentas" : "/acceso", body);
     this.user.set(user);
     return user;
   }
 
-  // Solicita invalidar la sesión y, llegue o no la respuesta, limpia el usuario del navegador y vuelve al inicio.
+  // Pide al servidor cerrar la sesión. Aunque no llegue respuesta, deja de mostrar tu cuenta y vuelve al
+  // inicio.
   async logout(): Promise<void> {
     try {
       await this.api.delete("/acceso/actual");

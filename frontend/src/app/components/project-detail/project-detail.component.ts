@@ -41,7 +41,8 @@ export class ProjectComponent extends Page implements OnInit, OnDestroy {
       this.title = r.titulo;
       this.key =
         "nvjc-proyecto-" + r.id_proyecto + "-" + this.session.user().id_usuario;
-      // El borrador del navegador prevalece solo si corresponde a la misma versión del servidor y el usuario sigue teniendo Pro.
+      // Usa la copia guardada en el navegador solo si todavía tienes Pro y nadie guardó una versión más
+      // reciente.
       let files = r.archivos_borrador;
       try {
         const draft = JSON.parse(localStorage.getItem(this.key) || "null");
@@ -89,7 +90,8 @@ export class ProjectComponent extends Page implements OnInit, OnDestroy {
     delete files[name];
     this.changed(files);
   }
-  // Envía título, archivos y versión. Solo después de la respuesta actualiza la versión y retira la copia local.
+  // Manda el título, los archivos y la versión que estabas editando. Solo elimina la copia del navegador
+  // cuando el servidor confirma el guardado.
   async save() {
     return this.task(async () => {
       const p = this.project();
@@ -107,7 +109,8 @@ export class ProjectComponent extends Page implements OnInit, OnDestroy {
       return r;
     });
   }
-  // Antes de solicitar la validación, espera que se guarde el borrador actual. Si el guardado falla, no envía el proyecto.
+  // Guarda lo que tienes escrito antes de pedir la revisión final. Si el guardado falla, no manda una
+  // versión vieja a revisar.
   async finalize() {
     const saved = await this.save();
     if (!saved) return;

@@ -9,7 +9,8 @@ export const pool = mysql.createPool({
   dateStrings: true,
 });
 
-// Envía el SQL y sus valores por separado; acepta la conexión de una transacción para mantener juntas sus consultas.
+// Manda la consulta y los datos por separado para que un valor escrito por el usuario no se confunda con
+// una instrucción para la base de datos.
 export async function q(sql, params = [], connection = pool) {
   const [rows] = await connection.execute(sql, params);
   return rows;
@@ -20,7 +21,7 @@ export async function one(sql, params = [], connection = pool) {
   return rows[0] || null;
 }
 
-// Presta una conexión a la operación. Confirma los cambios si termina, los revierte si falla y devuelve la conexión al grupo en ambos casos.
+// Guarda todos los cambios de la operación juntos. Si algo falla, deshace los cambios ya hechos.
 export async function tx(callback) {
   const connection = await pool.getConnection();
 

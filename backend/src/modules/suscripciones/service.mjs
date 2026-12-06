@@ -9,7 +9,8 @@ export const subscriptions = {
     precio: 149,
     moneda: "MXN",
   }),
-  // Exige consentimiento y que no haya Pro vigente. Crea la suscripción con el plan configurado y anota el ID de la cuenta en PayPal.
+  // Solo inicia la compra si aceptaste los cobros y no tienes Pro activo. Le indica a PayPal a qué cuenta
+  // pertenece la compra.
   async create(user, body) {
     assert(
       body.consentimiento === true,
@@ -40,7 +41,8 @@ export const subscriptions = {
     await repo.save(user.id_usuario, { ...s, inicio: null, fin: null });
     return { id: s.id };
   },
-  // Confirma que el ID pertenece al usuario y que PayPal devuelve la cuenta y el plan esperados. Un estado ACTIVE sin un pago de 149 MXN queda pendiente.
+  // Comprueba con PayPal que la compra sea de esa cuenta y ese plan. Si falta confirmar el pago de $149
+  // MXN, deja Pro pendiente.
   async sync(user, id) {
     const known = await repo.provider(id);
     assert(
@@ -69,7 +71,7 @@ export const subscriptions = {
       inicio: sqlDate(payment?.time),
       fin: sqlDate(fin),
     });
-    // Consulta hasta 180 días de transacciones de esa suscripción y registra los importes, monedas, estados y fechas devueltos por PayPal.
+    // Trae de PayPal los pagos de los últimos 180 días y guarda sus importes, monedas, fechas y estados.
     const end = new Date().toISOString(),
       start = new Date(Date.now() - 180 * 86400000).toISOString();
     const txs = await paypal(
@@ -92,7 +94,8 @@ export const subscriptions = {
       pagos: await repo.payments(user.id_usuario),
     };
   },
-  // Pide detener la renovación si la suscripción aún no está cancelada y guarda el estado local para mostrarlo en Planes.
+  // Si Pro todavía no está cancelado, pide a PayPal que detenga la renovación. Guarda el estado para
+  // mostrarlo en Planes.
   async cancel(user) {
     const sub = await repo.active(user.id_usuario);
     assert(sub, 404, "No existe Pro vigente.");
@@ -109,7 +112,8 @@ export const subscriptions = {
     await repo.cancel(sub.id_suscripcion);
     return this.mine(user);
   },
-  // Verifica la firma antes de leer el ID del evento. Si el ID no está registrado localmente, no sincroniza ningún cobro o acceso.
+  // Primero comprueba que el aviso sea de PayPal. Solo actualiza el pago y el acceso si reconoce la
+  // suscripción.
   async webhook(headers, event) {
     await verifyWebhook(headers, event);
     const id = event.resource?.billing_agreement_id || event.resource?.id;

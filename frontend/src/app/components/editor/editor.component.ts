@@ -50,7 +50,8 @@ export class EditorComponent implements AfterViewInit, OnDestroy, OnChanges {
       this.active = Object.keys(this.files)[0] || "";
     return Object.keys(this.files);
   }
-  // Carga Monaco una vez disponible el contenedor. Los punteros táctiles y los fallos de carga dejan disponible el editor básico.
+  // Abre el editor avanzado cuando el espacio para escribir está listo. En una pantalla táctil o si no
+  // carga, deja usar el editor sencillo.
   async ngAfterViewInit() {
     this.active = this.names[0] || "";
     if (matchMedia("(pointer:coarse)").matches) return;
@@ -93,7 +94,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy, OnChanges {
   language(name: string) {
     return this.editorService.language(name);
   }
-  // Carga el contenido y lenguaje del archivo elegido. Durante el cambio se ignora el evento de edición para no guardar como cambio lo que solo fue navegación.
+  // Al abrir otro archivo, muestra su texto. No guarda ese cambio de archivo como si hubieras escrito algo.
   select(name: string) {
     this.activePane = "code";
     setTimeout(() => this.editor?.layout(), 0);
@@ -108,7 +109,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy, OnChanges {
       this.switching = false;
     }
   }
-  // Entrega al componente padre el mapa completo de archivos, cambiando solo el contenido del archivo activo.
+  // Actualiza solo el archivo donde estás escribiendo; deja intactos los demás archivos de la práctica.
   changed(value: string) {
     this.files = { ...this.files, [this.active]: value };
     this.filesChange.emit(this.files);

@@ -1,7 +1,8 @@
 import { assert } from "../domain.mjs";
 import { executeConsole } from "../evaluation/console.mjs";
 import { evaluateWebLocally } from "../evaluation/runner.mjs";
-// Las prácticas web van al evaluador local; en consola se cuenta cuántos casos pasan y los privados solo muestran aprobado o no superado.
+// Revisa los ejercicios de página web por separado. En los de consola, las pruebas ocultas solo dicen si
+// pasaste, sin mostrar la respuesta.
 export async function evaluate(
   tech,
   mode,

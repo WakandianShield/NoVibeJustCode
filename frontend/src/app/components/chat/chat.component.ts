@@ -37,7 +37,8 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
   @ViewChild("messageHistory") messageHistory?: ElementRef<HTMLDivElement>;
   private readonly injector = inject(Injector);
 
-  // Ajusta el scroll cuando ya se pintaron los mensajes. Si cambió la conversación entre la solicitud y el render, no toca el historial nuevo.
+  // Baja al final del chat cuando aparecen los mensajes. Si ya cambiaste de conversación, no mueve la
+  // pantalla nueva.
   private scrollToLatest() {
     const conversation = this.current()?.id_amistad;
     afterNextRender(
@@ -99,7 +100,8 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
   storePending(items: any[]) {
     localStorage.setItem(this.draftKey, JSON.stringify(items));
   }
-  // Busca por id_cliente, quita la versión pendiente y la sustituye por la confirmada. También elimina el borrador local correspondiente.
+  // Al llegar la confirmación, cambia el mensaje de pendiente a enviado en lugar de mostrarlo dos veces.
+  // Luego borra la copia guardada en el navegador.
   merge(m: any) {
     this.messages.update((ms) =>
       [
@@ -116,7 +118,8 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
     );
     if (m.id_amistad === this.current()?.id_amistad) this.scrollToLatest();
   }
-  // Combina el historial del servidor con los borradores que todavía no aparecen allí; después envía la confirmación de lectura.
+  // Junta los mensajes ya guardados con los pendientes que aún faltan por enviar. Después avisa cuáles se
+  // leyeron.
   async open(f: any) {
     this.current.set(f);
     this.error.set("");
@@ -132,7 +135,7 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
       this.chat.markRead(f.id_amistad);
     }
   }
-  // Usa como cursor el primer mensaje que ya tiene ID de servidor; añade los resultados al principio en vez de reemplazar el historial.
+  // Cuando pides mensajes más viejos, los agrega arriba de los que ya estabas viendo.
   async older() {
     const first = this.messages().find((m) => m.id_mensaje);
     if (!first) return;
@@ -144,7 +147,8 @@ export class ChatComponent extends Page implements OnInit, OnDestroy {
       this.hasOlder.set(r.length === 50);
     }
   }
-  // Genera el id_cliente, muestra el texto como pendiente y lo guarda localmente antes de enviar. Si falla, se puede reintentar con ese mismo ID.
+  // Muestra el mensaje como pendiente y guarda una copia en el navegador antes de enviarlo. Si falla,
+  // puedes reintentar sin duplicarlo.
   async send() {
     if (!this.text.trim() || !this.current()) return;
     const m = {

@@ -10,13 +10,13 @@ export const messagesRepo = {
     );
     return one("SELECT * FROM mensajes WHERE id_mensaje=?", [r.insertId], cx);
   },
-  // Usa el ID del mensaje más antiguo visible como cursor para traer hasta 50 mensajes anteriores sin repetirlo.
+  // Busca hasta 50 mensajes anteriores al más antiguo que ya ves, sin repetirlo.
   history: (friend, before) =>
     q(
       "SELECT * FROM mensajes WHERE id_amistad=? AND id_mensaje<? ORDER BY id_mensaje DESC LIMIT 50",
       [friend, before || Number.MAX_SAFE_INTEGER],
     ),
-  // Conserva la fecha de lectura si el mensaje ya estaba leído; no marca los mensajes enviados por el propio lector.
+  // Marca como leídos solo los mensajes de la otra persona y conserva la primera hora en que se leyeron.
   read: (friend, user) =>
     q(
       "UPDATE mensajes SET leido_en=COALESCE(leido_en,CURRENT_TIMESTAMP) WHERE id_amistad=? AND id_emisor<>?",

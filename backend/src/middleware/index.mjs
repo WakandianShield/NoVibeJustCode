@@ -4,12 +4,13 @@ import { config } from "../config/index.js";
 import { assert } from "../domain.mjs";
 export const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
-// Lee la cookie nvjc y coloca la cuenta autenticada en req.user; si no hay sesión válida, no llega al controlador.
+// Antes de abrir una función privada, comprueba que el usuario haya iniciado sesión y que esa sesión siga
+// vigente.
 export const auth = wrap(async (req, res, next) => {
   req.user = await accounts.authenticate(req.cookies.nvjc);
   next();
 });
-// En rutas públicas, una cookie ausente o vencida no bloquea la visita: la petición continúa sin req.user.
+// Si alguien entra a una página pública sin sesión o con la sesión vencida, lo deja seguir como visitante.
 export const optionalAuth = wrap(async (req, res, next) => {
   if (req.cookies.nvjc)
     try {
@@ -17,7 +18,8 @@ export const optionalAuth = wrap(async (req, res, next) => {
     } catch {}
   next();
 });
-// POST, PATCH y DELETE requieren X-Requested-With: NoVibeJustCode y, si se envió Origin, debe coincidir con el sitio. El webhook comprueba su firma aparte.
+// Antes de cambiar datos, el servidor busca una marca que añade nuestra página. Si el navegador indica que
+// la solicitud viene de otro sitio, la rechaza. Los avisos de PayPal se revisan aparte.
 export function csrf(req, res, next) {
   if (
     ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
@@ -55,7 +57,8 @@ export const messageLimit = rateLimit({
   legacyHeaders: false,
   message: { error: "Límite de 60 mensajes por minuto." },
 });
-// Responde 422 con el detalle de campos para errores de Zod, 409 para datos duplicados y un mensaje genérico para fallos internos.
+// Si un campo está mal, indica cuál corregir. Si el dato ya existe, lo avisa. Si falla el servidor, muestra
+// un mensaje sin detalles internos.
 export function errors(err, req, res, next) {
   if (res.headersSent) return next(err);
   if (err.name === "ZodError")

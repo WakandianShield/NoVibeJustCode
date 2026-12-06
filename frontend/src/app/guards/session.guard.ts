@@ -2,7 +2,7 @@ import { inject } from "@angular/core";
 import { CanActivateFn, Router } from "@angular/router";
 import { AuthService } from "../components/auth/auth.service";
 
-// Espera la consulta de /mi/perfil antes de decidir si hay sesión. Si no la hay, añade la URL pedida al parámetro volver de /acceso.
+// Espera a saber si tienes sesión. Si no, te lleva a Acceso y recuerda a qué pantalla querías entrar.
 export const sessionGuard: CanActivateFn = async (_, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);

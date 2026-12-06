@@ -11,7 +11,8 @@ import {
   assert,
 } from "../../domain.mjs";
 import { config } from "../../config/index.js";
-// Arma el perfil con nombre, usuario, descripción e imágenes; no incluye correo, contraseña ni token.
+// Envía los datos que otros pueden ver en el perfil. No comparte el correo ni los datos que sirven para
+// entrar a la cuenta.
 export function publicAccount(u) {
   return {
     id_usuario: u.id_usuario,
@@ -23,7 +24,8 @@ export function publicAccount(u) {
   };
 }
 export const accounts = {
-  // Sube primero la imagen nueva. Si falla el guardado del perfil, intenta retirarla; si el perfil se actualiza, intenta quitar el archivo anterior.
+  // Intenta quitar la foto nueva si no pudo guardarla en el perfil. Si se guardó bien, intenta borrar la
+  // anterior.
   async image(user, type, file) {
     const bytes = await normalizeProfileImage(type, file);
     const banner = type === "banner";
@@ -35,7 +37,8 @@ export const accounts = {
     if (old) await imageStore.remove(old).catch(() => console.error("No se pudo limpiar una imagen reemplazada."));
     return this.me(updated);
   },
-  // Genera el identificador de una sesión de 24 horas, lo guarda en la cuenta y lo incluye en el JWT. La respuesta privada también indica correo y acceso Pro.
+  // Al entrar, crea un pase que mantiene la sesión abierta hasta 24 horas. También indica qué correo
+  // mostrar y si la cuenta tiene Pro.
   async session(user) {
     const jti = randomUUID(),
       expires = new Date(Date.now() + 24 * 3600000);
@@ -59,7 +62,7 @@ export const accounts = {
     const hash = await bcrypt.hash(b.contrasena, 12);
     return this.session(await repo.create({ ...b, hash }));
   },
-  // Busca la cuenta por correo y compara la contraseña con bcrypt. Solo crea la sesión si coinciden las credenciales.
+  // Busca la cuenta por correo y solo inicia sesión si la contraseña es correcta.
   async login(body) {
     const b = credentials.parse(body),
       user = await repo.byEmail(b.correo);
@@ -70,7 +73,8 @@ export const accounts = {
     );
     return this.session(user);
   },
-  // Después de comprobar el JWT, compara su identificador y fecha con la sesión guardada. Un token firmado pero reemplazado o vencido no da acceso.
+  // Aunque el pase sea auténtico, no lo acepta si ya venció o si un inicio de sesión más reciente lo
+  // reemplazó.
   async authenticate(token) {
     assert(token, 401, "Inicia sesión para continuar.");
     let data;

@@ -14,7 +14,7 @@ router.param("id", (req, res, next, value) => {
     next(e);
   }
 });
-router.post("/cuentas", accessLimit, wrap(c.register));
+router.post("/cuentas", accessLimit, wrap(c.register)); // limita el acceso a 30 peticiones en 15 minutos
 router.post("/acceso", accessLimit, wrap(c.login));
 router.delete("/acceso/actual", auth, wrap(c.logout));
 router.get("/mi/perfil", auth, wrap(c.me));

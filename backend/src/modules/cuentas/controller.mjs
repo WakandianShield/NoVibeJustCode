@@ -11,7 +11,7 @@ async function loginResult(res, result) {
 }
 export const accountController = {
   register: async (req, res) =>
-    loginResult(res, await accounts.register(req.body)),
+    loginResult(res, await accounts.register(req.body)), //Envía la cookie con el JWT y responde el JSON del usuario al front
   login: async (req, res) => loginResult(res, await accounts.login(req.body)),
   logout: async (req, res) => {
     await accounts.logout(req.user);

@@ -16,14 +16,17 @@ export class AuthComponent extends Page {
   route = inject(ActivatedRoute);
   auth = inject(AuthService);
   router = inject(Router);
+  //Detecta si la ruta es /registro o /acceso 
   register = this.route.snapshot.data["register"] === true;
-  visible = false;
+  visible = false; //Mostrar o ocultar la contraseña
   form = { nombre: "", nombre_usuario: "", correo: "", contrasena: "" };
   // Después de iniciar sesión, vuelve a la pantalla que intentabas abrir. Si no hay una pantalla válida,
   // abre Cursos.
   async submit() {
+    //this.task() viene de la clase Page, para capturar errores automáticamente
     await this.task(async () => {
       await this.auth.login(this.form, this.register);
+      // Si venía de una ruta protegida, regresa ahí; sino, va a /cursos
       const back = this.route.snapshot.queryParamMap.get("volver");
       await this.router.navigateByUrl(
         back?.startsWith("/") && !back.startsWith("//") ? back : "/cursos",

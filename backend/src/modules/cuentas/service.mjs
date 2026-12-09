@@ -11,8 +11,7 @@ import {
   assert,
 } from "../../domain.mjs";
 import { config } from "../../config/index.js";
-// Envía los datos que otros pueden ver en el perfil. No comparte el correo ni los datos que sirven para
-// entrar a la cuenta.
+// Envía los datos que otros pueden ver en el perfil. No comparte el correo ni los datos que sirven para entrar a la cuenta.
 export function publicAccount(u) {
   return {
     id_usuario: u.id_usuario,
@@ -24,8 +23,7 @@ export function publicAccount(u) {
   };
 }
 export const accounts = {
-  // Intenta quitar la foto nueva si no pudo guardarla en el perfil. Si se guardó bien, intenta borrar la
-  // anterior.
+  // Intenta quitar la foto nueva si no pudo guardarla en el perfil. Si se guardó bien, intenta borrar la anterior.
   async image(user, type, file) {
     const bytes = await normalizeProfileImage(type, file);
     const banner = type === "banner";
@@ -37,13 +35,12 @@ export const accounts = {
     if (old) await imageStore.remove(old).catch(() => console.error("No se pudo limpiar una imagen reemplazada."));
     return this.me(updated);
   },
-  // Al entrar, crea un pase que mantiene la sesión abierta hasta 24 horas. También indica qué correo
-  // mostrar y si la cuenta tiene Pro.
+  // Al entrar, crea un pase que mantiene la sesión abierta hasta 24 horas. También indica qué correo mostrar y si la cuenta tiene Pro.
   async session(user) {
-    const jti = randomUUID(),
+    const jti = randomUUID(),//Único ID de la sesión
       expires = new Date(Date.now() + 24 * 3600000);
-    await repo.token(user.id_usuario, jti, expires);
-    const token = jwt.sign(
+    await repo.token(user.id_usuario, jti, expires); //Guarda el id de la sesión y la expiración en la DB
+    const token = jwt.sign( //Firma el JWT con HS256 con JWT_Secret del servidor
       { sub: String(user.id_usuario), jti },
       config.secret,
       { expiresIn: "24h", issuer: "NoVibeJustCode", audience: "nvjc-web" },
@@ -53,28 +50,28 @@ export const accounts = {
       usuario: {
         ...publicAccount(user),
         correo: user.correo,
+        //Calcula si el usuario tiene suscripción Pro activa
         pro: Boolean(await subscriptionsRepo.active(user.id_usuario)),
       },
     };
   },
   async register(body) {
-    const b = registerSchema.parse(body);
+    const b = registerSchema.parse(body); //Valida el nombre, usuario, correo y clave con zod
     const hash = await bcrypt.hash(b.contrasena, 12);
-    return this.session(await repo.create({ ...b, hash }));
+    return this.session(await repo.create({ ...b, hash })); //Se llama a session /crea usuario
   },
   // Busca la cuenta por correo y solo inicia sesión si la contraseña es correcta.
   async login(body) {
-    const b = credentials.parse(body),
-      user = await repo.byEmail(b.correo);
-    assert(
+    const b = credentials.parse(body),//Valida el nombre, usuario, correo y clave con zod
+      user = await repo.byEmail(b.correo);//Busca el usuario y contraseña en la DB
+    assert(//Compara la contraseña ingresada con el hash guardado en la DB
       user && (await bcrypt.compare(b.contrasena, user.resumen_contrasena)),
       401,
       "Correo o contraseña incorrectos.",
     );
-    return this.session(user);
+    return this.session(user);//Se llama a session
   },
-  // Aunque el pase sea auténtico, no lo acepta si ya venció o si un inicio de sesión más reciente lo
-  // reemplazó.
+  // Aunque el pase sea auténtico, no lo acepta si ya venció o si un inicio de sesión más reciente lo reemplazó.
   async authenticate(token) {
     assert(token, 401, "Inicia sesión para continuar.");
     let data;

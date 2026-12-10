@@ -7,8 +7,9 @@ export const sessionGuard: CanActivateFn = async (_, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
+  //Esperamos la verificación inicial /api/mi/perfil
   await auth.ready;
-  return auth.user()
+  return auth.user() //Si hay usuario en el signal lo dejamos pasar, si no, lo mandamos a acceso
     ? true
     : router.createUrlTree(["/acceso"], {
         queryParams: { volver: state.url },

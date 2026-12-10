@@ -64,11 +64,13 @@ export class PlansComponent extends Page implements OnInit, OnDestroy {
     await new Promise((r) => setTimeout(r, 0));
     this.buttons = window.paypal.Buttons({
       style: { layout: "vertical", label: "subscribe" },
+      //Le pide al back crear la suscripción a PayPal y devuelve el ID
       createSubscription: async () => {
         if (!this.consent) throw Error("Acepta el cobro recurrente.");
         const r = await this.service.createSubscription();
         return r.id;
       },
+      //Cuando PayPal aprueba, el front manda el ID al back para que lo verifique
       onApprove: async (data: any) => this.sync(data.subscriptionID),
       onError: () =>
         this.error.set(
@@ -77,23 +79,23 @@ export class PlansComponent extends Page implements OnInit, OnDestroy {
     });
     await this.buttons.render("#paypal-buttons");
   }
-  // Cuando PayPal aprueba la compra, le pide al servidor revisarla y vuelve a cargar el perfil y el
-  // historial. La pantalla no activa Pro por sí sola.
+  // El arvidor valida el pago con PayPal y luego refresca el perfil
   async sync(id: string) {
     await this.task(async () => {
       await this.service.confirmSubscription(id);
-      await this.session.refresh();
-      await this.load();
+      await this.session.refresh(); //Actualiza el signal del usuario
+      await this.load();//Recarga la vigencia en el historial de pagos
     });
   }
   async cancel() {
-    if (
+    if ( //Confirmar antes de cancelar
       !confirm(
         "¿Cancelar los próximos cobros? Mantendrás el acceso hasta terminar el periodo pagado.",
       )
     )
       return;
     await this.task(async () => {
+      //Llamamosal back y actualizamos la sesión después
       this.mine.set(await this.service.cancelSubscription());
       await this.session.refresh();
     });

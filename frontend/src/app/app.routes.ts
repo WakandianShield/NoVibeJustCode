@@ -22,8 +22,7 @@ export const appRoutes: Routes = [
   { path: "cursos", component: CoursesComponent },
   { path: "curso/:id", component: CourseComponent },
   {
-    // Para abrir una sección no basta con iniciar sesión: también revisa tu avance y si tu plan te da
-    // acceso.
+    // Para abrir una sección revisa tu avance y si tu plan es Pro.
     path: "seccion/:id",
     component: LessonComponent,
     canActivate: [sectionGuard],
@@ -31,8 +30,8 @@ export const appRoutes: Routes = [
   { path: "aprendizaje", redirectTo: "cursos", pathMatch: "full" },
   { path: "comunidad", component: CommunityComponent },
   { path: "perfil/:usuario", component: ProfileComponent },
-  { path: "amigos", component: FriendsComponent, canActivate: [sessionGuard] },
-  { path: "mensajes", component: ChatComponent, canActivate: [sessionGuard] },
+  { path: "amigos", component: FriendsComponent, canActivate: [sessionGuard] }, //Solo si tiene sesión iniciada
+  { path: "mensajes", component: ChatComponent, canActivate: [sessionGuard] }, //Solo si tiene sesión iniciada
   {
     path: "mensajes/:id",
     component: ChatComponent,

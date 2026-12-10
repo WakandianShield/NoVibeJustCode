@@ -13,7 +13,7 @@ import { apiInterceptor } from "./app/services/api.interceptor";
 bootstrapApplication(AppComponent, {
   providers: [
     provideZonelessChangeDetection(),
-    provideHttpClient(withInterceptors([apiInterceptor])),
+    provideHttpClient(withInterceptors([apiInterceptor])), //conectamos el interceptor a tods las peticiones http
     provideRouter(
       appRoutes,
       withComponentInputBinding(),

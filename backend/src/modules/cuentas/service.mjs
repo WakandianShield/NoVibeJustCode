@@ -76,7 +76,7 @@ export const accounts = {
     assert(token, 401, "Inicia sesión para continuar.");
     let data;
     try {
-      data = jwt.verify(token, config.secret, {
+      data = jwt.verify(token, config.secret, {//Verificamos la firma y expiración del JWT
         issuer: "NoVibeJustCode",
         audience: "nvjc-web",
         algorithms: ["HS256"],
@@ -84,6 +84,7 @@ export const accounts = {
     } catch {
       assert(false, 401, "La sesión venció.");
     }
+    //Comprobamos si el jti del JWT sigue siendo el token activo y no expirado
     const user = await repo.byId(Number(data.sub));
     assert(
       user &&

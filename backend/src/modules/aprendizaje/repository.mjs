@@ -81,9 +81,9 @@ export const learningRepo = {
   completedSections: (user, course, cx) =>
     q(
       `SELECT s.numero FROM secciones s WHERE s.id_curso=? AND (
- (s.numero<10 AND EXISTS(SELECT 1 FROM lecciones l WHERE l.id_seccion=s.id_seccion) AND NOT EXISTS(SELECT 1 FROM lecciones l WHERE l.id_seccion=s.id_seccion AND NOT EXISTS(SELECT 1 FROM progreso p WHERE p.id_leccion=l.id_leccion AND p.id_usuario=? AND p.completada=1)))
- OR (s.numero=10 AND EXISTS(SELECT 1 FROM proyectos p WHERE p.id_seccion=s.id_seccion AND p.id_usuario=? AND p.estado_compilacion='valido'))
- ) ORDER BY numero`,
+  (s.numero<10 AND EXISTS(SELECT 1 FROM lecciones l WHERE l.id_seccion=s.id_seccion) AND NOT EXISTS(SELECT 1 FROM lecciones l WHERE l.id_seccion=s.id_seccion AND NOT EXISTS(SELECT 1 FROM progreso p WHERE p.id_leccion=l.id_leccion AND p.id_usuario=? AND p.completada=1)))
+  OR (s.numero=10 AND EXISTS(SELECT 1 FROM proyectos p WHERE p.id_seccion=s.id_seccion AND p.id_usuario=? AND p.estado_compilacion='valido'))
+  ) ORDER BY numero`,
       [course, user, user],
       cx,
     ),

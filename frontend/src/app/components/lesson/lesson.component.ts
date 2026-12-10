@@ -46,8 +46,7 @@ export class LessonComponent extends Page implements OnInit {
       if (s.lecciones.length) await this.open(s.lecciones[0].id_leccion);
     }
   }
-  // Recupera lo que esa cuenta escribió antes en esa práctica. Si no encuentra un borrador, abre el ejemplo
-  // inicial.
+  // Recupera lo que esa cuenta escribió antes en esa práctica. Si no encuentra un borrador, abre el ejemplo inicial.
   async open(id: number) {
     const l = await this.task(() => this.service.getLesson(id));
     if (l) {
@@ -85,10 +84,10 @@ export class LessonComponent extends Page implements OnInit {
       setTimeout(() => this.files.set({ ...e.plantilla }), 0);
     }
   }
-  // Ejecutar te deja probar el resultado sin cambiar el avance. Evaluar revisa la solución y, si apruebas,
-  // intenta marcar la lectura como terminada.
+  // Ejecutar te deja probar el resultado sin cambiar el avance. Evaluar revisa la solución
   async run(id: number, evaluate: boolean) {
     this.result.set("Ejecutando…");
+    //Llamamos a LessonService con el archivo actual
     const r = await this.task(() =>
       evaluate
         ? this.service.evaluate(id, this.files())
@@ -96,6 +95,7 @@ export class LessonComponent extends Page implements OnInit {
     );
     if (!r) this.result.set(this.error() || "No se pudo ejecutar la práctica.");
     if (r) {
+      //Si ya evaluó y aprobó, marca la lección y avanza a la siguiente lección
       if (evaluate && r.estado === "aprobado") {
         this.result.set("");
         await this.markRead();

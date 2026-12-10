@@ -1,9 +1,11 @@
 import { assert, AppError } from "../domain.mjs";
+//Envuelce la función resolver para que pueda leer stdin e imprimmir JSON
 export function prepareConsoleSource(technology, files) {
   const source = Object.entries(files)
     .filter(([name]) => /\.(py|js|ts|mjs)$/.test(name))
     .map(([, text]) => text)
     .join("\n");
+    //En Phyton agrega lectura de stdin y prin
   if (
     technology === "Python" &&
     /^\s*(?:async\s+)?def resolver\s*\(/m.test(source) &&
@@ -29,7 +31,7 @@ export function prepareConsoleSource(technology, files) {
       "console.log(JSON.stringify(resolver(__nvjc_input)));\n"
     );
   }
-  // Existing full-program drafts keep working; new templates expose just resolver.
+  //Retorna lo equivalente a lo que el usuairio escribió
   return source;
 }
 function checkExecutorResponse(response) {
@@ -45,11 +47,14 @@ function checkExecutorResponse(response) {
   );
   assert(response.ok, 503, "El ejecutor no está disponible.");
 }
+
 export async function executeConsole(tecnologia, files, c, runOnly, stdin) {
+  //Credenciales del servidor desde el .env
   const base =
     process.env.ONLINECOMPILER_API_URL || "https://api.onlinecompiler.io";
   const key = process.env.ONLINECOMPILER_API_KEY;
   assert(key, 503, "El servicio de ejecución aún no está configurado.");
+  //Traduce la tecnología del curso al compilador que entiende OnlineCompiler
   const compilers = {
     Python: process.env.ONLINECOMPILER_PYTHON_COMPILER || "python-3.14",
     "Node.js": process.env.ONLINECOMPILER_NODE_COMPILER || "nodejs-24",
@@ -60,18 +65,17 @@ export async function executeConsole(tecnologia, files, c, runOnly, stdin) {
   assert(compilers[tecnologia], 422, "Lenguaje de ejecución no compatible.");
   let source = prepareConsoleSource(tecnologia, files);
   if (tecnologia === "TypeScript") {
-    // Deno's TypeScript runtime needs Node compatibility for course templates.
     source =
       'import { createRequire as __nvjcCreateRequire } from "node:module";\n' +
       "var require = __nvjcCreateRequire(import.meta.url);\n" +
       source;
   }
-  // Student programs run only in OnlineCompiler's isolated service.
+  //Llamada síncrona a la API
   let response;
   try {
     response = await fetch(base.replace(/\/$/, "") + "/api/run-code-sync/", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: key },
+      headers: { "Content-Type": "application/json", Authorization: key },//ke d OnlineCompiler
       body: JSON.stringify({
         compiler: compilers[tecnologia],
         code: source,
@@ -87,6 +91,7 @@ export async function executeConsole(tecnologia, files, c, runOnly, stdin) {
       "No se pudo contactar con el servicio de ejecución. Inténtalo más tarde.",
     );
   }
+  //Verifica errores http del proveedor
   checkExecutorResponse(response);
   let result;
   try {
@@ -102,6 +107,7 @@ export async function executeConsole(tecnologia, files, c, runOnly, stdin) {
     503,
     "Respuesta inválida del ejecutor.",
   );
+  //Vemos que terminó bien y compara la dalida con la salida_esperada
   const completed =
     result.status === "success" && result.exit_code === 0 && !result.truncated;
   const fallback =

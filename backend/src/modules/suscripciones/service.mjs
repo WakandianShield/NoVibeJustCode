@@ -9,9 +9,8 @@ export const subscriptions = {
     precio: 149,
     moneda: "MXN",
   }),
-  // Solo inicia la compra si aceptaste los cobros y no tienes Pro activo. Le indica a PayPal a qué cuenta
-  // pertenece la compra.
   async create(user, body) {
+    //Validamos que haya dado consentimiento y que no tenga plan Pro vigente
     assert(
       body.consentimiento === true,
       422,
@@ -22,6 +21,7 @@ export const subscriptions = {
       409,
       "Tu cuenta ya tiene Pro vigente.",
     );
+    //Creamos la suscripción en PayPal vinculada al id_usuario
     const s = await paypal("/v1/billing/subscriptions", {
       method: "POST",
       headers: {
@@ -38,12 +38,13 @@ export const subscriptions = {
         },
       }),
     });
+    //La registramos en la DB 
     await repo.save(user.id_usuario, { ...s, inicio: null, fin: null });
     return { id: s.id };
   },
-  // Comprueba con PayPal que la compra sea de esa cuenta y ese plan. Si falta confirmar el pago de $149
-  // MXN, deja Pro pendiente.
+  // Comprueba con PayPal que la compra sea de esa cuenta y ese plan. Si falta confirmar el pago de $149 MXN, deja Pro pendiente.
   async sync(user, id) {
+    //Verifica que la suscripción exista y pertenezca a usuario
     const known = await repo.provider(id);
     assert(
       known && known.id_usuario === user.id_usuario,
@@ -59,13 +60,14 @@ export const subscriptions = {
       403,
       "La suscripción no corresponde a esta cuenta o plan.",
     );
+    //Accede a la vigencia si hay un pago confirmado de 149
     const payment = s.billing_info?.last_payment;
     const paid =
       payment &&
       Number(payment.amount?.value) === 149 &&
       payment.amount?.currency_code === "MXN";
     const fin = paid ? s.billing_info?.next_billing_time : null;
-    const stored = await repo.save(user.id_usuario, {
+    const stored = await repo.save(user.id_usuario, { //Actualizamos la suscripción para la fecha
       ...s,
       status: s.status === "ACTIVE" && !paid ? "APPROVAL_PENDING" : s.status,
       inicio: sqlDate(payment?.time),
@@ -94,11 +96,12 @@ export const subscriptions = {
       pagos: await repo.payments(user.id_usuario),
     };
   },
-  // Si Pro todavía no está cancelado, pide a PayPal que detenga la renovación. Guarda el estado para
-  // mostrarlo en Planes.
+  // Si Pro todavía no está cancelado, pide a PayPal que detenga la renovación. Guarda el estado para mostrarlo en Planes.
   async cancel(user) {
+    //Verificamos que realmente haya una suscripción activa
     const sub = await repo.active(user.id_usuario);
     assert(sub, 404, "No existe Pro vigente.");
+    //Si no está cancelada, la cancelamos en PayPal
     if (sub.estado !== "CANCELLED")
       await paypal(
         `/v1/billing/subscriptions/${encodeURIComponent(sub.id_proveedor)}/cancel`,
@@ -109,15 +112,17 @@ export const subscriptions = {
           }),
         },
       );
+      //Actualizamos en la DB el estado de la suscripción 
     await repo.cancel(sub.id_suscripcion);
     return this.mine(user);
   },
-  // Primero comprueba que el aviso sea de PayPal. Solo actualiza el pago y el acceso si reconoce la
-  // suscripción.
+  // Primero comprueba que el aviso sea de PayPal. Solo actualiza el pago y el acceso si reconoce la suscripción.
   async webhook(headers, event) {
     await verifyWebhook(headers, event);
+    //Revisamos el ID de la suscripción y revisamos si existe en la DB
     const id = event.resource?.billing_agreement_id || event.resource?.id;
     const known = await repo.provider(id);
+    //Si la conocemos, reutilizamos el .sync para actualizar la vigencia y pagos
     if (known) await this.sync({ id_usuario: known.id_usuario }, id);
     return { recibido: true };
   },

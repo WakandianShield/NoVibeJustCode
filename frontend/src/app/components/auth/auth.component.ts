@@ -20,8 +20,7 @@ export class AuthComponent extends Page {
   register = this.route.snapshot.data["register"] === true;
   visible = false; //Mostrar o ocultar la contraseña
   form = { nombre: "", nombre_usuario: "", correo: "", contrasena: "" };
-  // Después de iniciar sesión, vuelve a la pantalla que intentabas abrir. Si no hay una pantalla válida,
-  // abre Cursos.
+  // Después de iniciar sesión, vuelve a la pantalla que intentabas abrir. Si no hay una pantalla válida, abre Cursos.
   async submit() {
     //this.task() viene de la clase Page, para capturar errores automáticamente
     await this.task(async () => {

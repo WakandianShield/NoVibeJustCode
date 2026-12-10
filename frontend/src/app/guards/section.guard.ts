@@ -16,9 +16,11 @@ export const sectionGuard: CanActivateFn = async (route) => {
   }
 
   try {
-    await lesson.getSection(route.paramMap.get("id")!);
+    //Consultamos si cumple con requsitos de plan, si responde 200 los cumple
+    await lesson.getSection(route.paramMap.get("id")!); //Si no puede abrir la sección lo mandamos a /cursos
     return true;
   } catch (error: any) {
+    // Si responde 403, redirige a /cursos
     return router.createUrlTree(["/cursos"], {
       queryParams: {
         aviso: error.error?.error || "Revisa tu acceso.",

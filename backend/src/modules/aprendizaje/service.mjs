@@ -39,17 +39,17 @@ export const learning = {
       total: complete.length,
     };
   },
-  // No abre una sección si todavía no está publicada, si falta la anterior o si es de la 6 en adelante y no
-  // tienes Pro.
+  // No abre una sección si todavía no está publicada, si falta la anterior o si es de la 6 en adelante y no tienes Pro.
   async access(user, id) {
     const s = await repo.section(id);
     assert(s && s.estado === "publicado", 404, "Sección no encontrada.");
+    //Si es de 6 en adelante debe tener pro
     assert(
       s.numero <= 5 || (await subscriptionsRepo.active(user.id_usuario)),
       403,
       "Esta sección requiere Pro vigente.",
     );
-    if (s.numero > 1) {
+    if (s.numero > 1) { //Si no es la primera sección, debe haber completado la anterior
       const complete = await this.refresh(user.id_usuario, s.id_curso);
       assert(
         complete.includes(s.numero - 1),
@@ -63,8 +63,7 @@ export const learning = {
     const s = await this.access(user, id);
     return { ...s, lecciones: await repo.lessons(id) };
   },
-  // Antes de mostrar la lección, comprueba que puedas abrirla. Muestra los ejemplos de las pruebas públicas
-  // y reserva los datos de las pruebas ocultas.
+  // Antes de mostrar la lección, comprueba que puedas abrirla. Muestra los ejemplos de las pruebas públicas y reserva los datos de las pruebas ocultas.
   async lesson(user, id) {
     const l = await repo.lesson(id);
     assert(l, 404, "Lección no encontrada.");
@@ -88,8 +87,7 @@ export const learning = {
       ),
     };
   },
-  // No da por terminada la lección si te falta aprobar una práctica obligatoria. Solo ofrece la siguiente
-  // sección si ya puedes abrirla.
+  // No da por terminada la lección si te falta aprobar una práctica obligatoria. Solo ofrece la siguiente sección si ya puedes abrirla.
   async read(user, id) {
     const l = await repo.lesson(id);
     assert(l, 404, "Lección no encontrada.");
@@ -116,15 +114,19 @@ export const learning = {
       id_siguiente_seccion: nextIsAccessible ? next.id_seccion : null,
     };
   },
-  // Probar el ejercicio no guarda un intento. Al evaluarlo, revisa todas las pruebas, guarda el resultado y
-  // marca la lección como terminada si pasas.
+  // Probar el ejercicio no guarda un intento. Al evaluarlo, revisa todas las pruebas, guarda el resultado y marca la lección como terminada si pasa
   async evaluate(user, id, body, runOnly = false) {
+    //Busca el ejercicio y valida que tenga acceso a el 
     const e = await repo.exercise(id);
     assert(e, 404, "Práctica no encontrada.");
     const s = await this.access(user, e.id_seccion),
+    //Valida los archivos que envía el usuario en un solo string
       files = cleanFiles(body.archivos);
     const code = Object.values(files).join("\n");
+    //Si quiere probar, traemos los casos de prueba
     const cases = await repo.cases(id);
+
+    //Si fue solo ejecutar corre el caso público y no lo guarda en la DB
     if (runOnly)
       return evaluate(
         s.tecnologia,
@@ -134,6 +136,8 @@ export const learning = {
         true,
         body.stdin || "",
       );
+      
+      //Si puso evaluar, crea el registro en intentos
     const attempt = await repo.attempt(user.id_usuario, id, code, files);
     try {
       const result = await evaluate(
@@ -142,6 +146,7 @@ export const learning = {
         files,
         cases,
       );
+      //Acualiza el intento con el resultado (aprobado o con errores)
       await repo.finish(attempt, result);
       if (result.estado === "aprobado") {
         await repo.completeLesson(user.id_usuario, e.id_leccion);
@@ -149,6 +154,7 @@ export const learning = {
       }
       return { id_intento: attempt, ...result };
     } catch (err) {
+      //Si OnlineCompiler falla, no se pierde el intento 
       await repo.finish(attempt, {
         estado: "pendiente",
         detalle:

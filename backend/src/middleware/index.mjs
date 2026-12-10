@@ -7,7 +7,7 @@ export const wrap = (fn) => (req, res, next) =>
 // Antes de abrir una función privada, comprueba que el usuario haya iniciado sesión y que esa sesión siga
 // vigente.
 export const auth = wrap(async (req, res, next) => {
-  req.user = await accounts.authenticate(req.cookies.nvjc);
+  req.user = await accounts.authenticate(req.cookies.nvjc); //Lee la cookie HttpOnly
   next();
 });
 // Si alguien entra a una página pública sin sesión o con la sesión vencida, lo deja seguir como visitante.

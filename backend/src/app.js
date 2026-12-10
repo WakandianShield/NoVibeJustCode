@@ -23,24 +23,24 @@ export const app = express();
 app.disable("x-powered-by");
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
+//Pasa por todas las peticiones antes de entrar a los routers
 app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: "same-site" },
   }),
 );
-app.use(
+app.use(//Valida origen y acepta cookies
   cors({
     origin: config.origin,
     credentials: true,
   }),
 );
-app.use(cookieParser());
+app.use(cookieParser());//Parsea las cookies
 app.use(express.json({ limit: "12mb" }));
 app.use(csrf);
 
-// La app solo se declara lista si puede consultar la base de datos y acceder al lugar donde guarda las
-// imágenes.
+// La app solo se declara lista si puede consultar la base de datos y acceder al lugar donde guarda las imágenes.
 app.get(
   "/api/salud",
   wrap(async (_request, response) => {
@@ -57,8 +57,7 @@ app.get("/uploads/:name", wrap(async (request, response) => {
 }));
 app.use("/uploads", (_request, response) => response.status(404).json({ error: "Imagen no encontrada." }));
 
-// Todas las peticiones de datos empiezan con /api. Si una dirección de datos no existe, devuelve un error
-// en vez de abrir una pantalla.
+// Todas las peticiones de datos empiezan con /api. Si una dirección de datos no existe, devuelve un error en vez de abrir una pantalla.
 app.use(
   "/api",
   accounts,
@@ -72,8 +71,7 @@ app.use(
 app.use("/api", (_request, response) =>
   response.status(404).json({ error: "Ruta no encontrada." }),
 );
-// Si la página ya está preparada para publicar, la muestra aunque entres por un enlace directo a Cursos o
-// recargues esa pantalla.
+// Si la página ya está preparada para publicar, la muestra aunque entres por un enlace directo a Cursos o recargues esa pantalla.
 const frontendDir = fileURLToPath(new URL("../../frontend/dist/web/browser/", import.meta.url));
 if (existsSync(join(frontendDir, "index.html"))) {
   app.use(express.static(frontendDir));

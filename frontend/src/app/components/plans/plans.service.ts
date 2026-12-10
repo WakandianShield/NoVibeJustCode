@@ -14,12 +14,14 @@ export class PlansService {
   }
 
   createSubscription() {
+    //Enviamos el consentimiento al back para crear la suscripción
     return this.api.post<{ id: string }>("/suscripciones", {
       consentimiento: true,
     });
   }
 
   confirmSubscription(subscriptionId: string) {
+    //Verificación directa con PayPal
     return this.api.post(
       `/suscripciones/${encodeURIComponent(subscriptionId)}/confirmar`,
     );

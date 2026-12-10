@@ -46,7 +46,7 @@ export async function paypal(path, options = {}) {
   return r.status === 204 ? null : r.json();
 }
 // Antes de tomar en cuenta un aviso de pago, le pregunta a PayPal si el aviso es auténtico.
-export async function verifyWebhook(headers, event) {
+export async function verifyWebhook(headers, event) { //Enviamos la cabecera y el evento a PayPal para ver si es autentico 
   assert(
     config.paypalWebhook,
     503,
@@ -64,6 +64,7 @@ export async function verifyWebhook(headers, event) {
       webhook_event: event,
     }),
   });
+  //Si PayPal no confirma SUCCESS, rechaza la petición
   assert(b.verification_status === "SUCCESS", 401, "Firma de PayPal inválida.");
 }
 export const sqlDate = (x) =>

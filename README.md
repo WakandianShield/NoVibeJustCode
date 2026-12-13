@@ -87,3 +87,11 @@ NoVibeJustCode/
 - Integré una interfaz en Angular con una API Express y mensajería en tiempo real.
 - Separé las responsabilidades de cuentas, aprendizaje, comunidad, proyectos y suscripciones para que cada área tuviera sus propias reglas.
 - Diferencié el acceso al contenido en la interfaz y en el servidor, y conecté el despliegue de Railway con MySQL y almacenamiento de imágenes.
+
+<br />
+
+<h2 align="center">Screenshot</h2>
+
+<p align="center">
+  <img width="960" alt="Página principal de NoVibeJustCode" src="assets/homepage.jpg" />
+</p>
